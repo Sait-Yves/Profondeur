@@ -54,10 +54,19 @@
         <div class="battle-layout">
           <section class="arena panel">
             <div class="section-heading">
-              <span class="eyebrow">ADVERSAIRES</span>
+              <span class="eyebrow" id="arena-eyebrow">ADVERSAIRES</span>
               <span id="enemy-count" class="muted"></span>
             </div>
             <div id="enemies" class="enemy-list"></div>
+            <article id="event-card" class="event-card hidden" aria-live="polite">
+              <div class="event-header">
+                <span id="event-badge" class="event-badge">RENCONTRE</span>
+                <h2 id="event-title"></h2>
+              </div>
+              <p id="event-description" class="event-description"></p>
+              <blockquote id="event-narrator" class="event-narrator"></blockquote>
+              <div id="event-outcome" class="event-outcome hidden"></div>
+            </article>
             <div id="empty-arena" class="empty-arena hidden">
               <span class="empty-icon" aria-hidden="true">✦</span>
               <p>La voie est libre.</p>
@@ -83,6 +92,10 @@
               <span>Défausse <strong id="discard-size">—</strong></span>
             </div>
             <div id="status-effects" class="status-effects"></div>
+            <div id="relics-block" class="relics-block hidden">
+              <span class="eyebrow">RELIQUES &amp; BÉNÉDICTIONS</span>
+              <div id="relics" class="relics-list"></div>
+            </div>
           </aside>
         </div>
 

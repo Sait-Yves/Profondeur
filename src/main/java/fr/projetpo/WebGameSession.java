@@ -1,27 +1,49 @@
 package fr.projetpo;
 
 import fr.projetpo.carte.*;
+import fr.projetpo.event.DungeonEvent;
+import fr.projetpo.event.EventCatalog;
+import fr.projetpo.event.EventChoice;
+import fr.projetpo.event.EventOutcome;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 public class WebGameSession {
+    private final Random random;
     private Hero hero;
     private ArrayList<Salle> route;
     private Salle salle;
+    private int difficulty = 2;
     private int position;
     private int restChoices;
     private int turn;
     private String phase = "title";
     private String message = "Bienvenue dans les profondeurs.";
     private final List<String> journal = new ArrayList<>();
+    private final Set<String> seenEvents = new HashSet<>();
+    private DungeonEvent currentEvent;
+    private boolean eventResolved;
+    private String eventOutcomeMessage;
+    private boolean skipNextRoom;
+
+    public WebGameSession() {
+        this(new Random());
+    }
+
+    public WebGameSession(Random random) {
+        this.random = random;
+    }
 
     public synchronized void start(String name, int difficulty) {
         if (difficulty < 1 || difficulty > 3) {
             throw new IllegalArgumentException("La difficulté doit être comprise entre 1 et 3.");
         }
 
+        this.difficulty = difficulty;
         String sanitizedName = sanitizeHeroName(name);
         hero = new Hero(sanitizedName);
         Chemin chemin = new Chemin();
@@ -36,7 +58,12 @@ public class WebGameSession {
         position = 0;
         turn = 1;
         journal.clear();
-        log("L'aventure de " + hero.getName() + " commence.");
+        seenEvents.clear();
+        currentEvent = null;
+        eventResolved = false;
+        eventOutcomeMessage = null;
+        skipNextRoom = false;
+        log("L'aventure de " + hero.getName() + " commence (" + difficultyIntro(difficulty) + ").");
         openNextRoom();
     }
 
@@ -54,16 +81,19 @@ public class WebGameSession {
         if (!(card instanceof CarteH)) {
             throw new IllegalArgumentException("Cette carte ne peut pas être jouée par le héros.");
         }
-        if (card.getCout() > hero.getEnergie()) {
+        int effectiveCost = hero.getEffectiveCardCost(card);
+        if (effectiveCost > hero.getEnergie()) {
             throw new IllegalArgumentException("Vous n'avez pas assez d'énergie.");
         }
 
         hero.action(card, hero, enemies.get(targetIndex));
-        message = "Vous jouez " + card.presentation() + ".";
-        log("Carte jouée : " + card.presentation() + ".");
+        flushHeroCombatLogs();
+        message = "Vous jouez " + card.presentationAffichee() + ".";
+        log("Carte jouée : " + card.presentationAffichee() + ".");
         if (!hero.alive()) {
+            hero.finishCombatCleanup();
             phase = "gameOver";
-            message = "Cette carte vous a coûté vos derniers points de vie.";
+            message = "Cette carte t'a coûté tes derniers PV. Franchement, c'est fort.";
             log(message);
             return;
         }
@@ -81,13 +111,17 @@ public class WebGameSession {
             }
         }
 
+        hero.applyEndOfTurnEventEffects();
+        flushHeroCombatLogs();
+
         if (!hero.alive()) {
+            hero.finishCombatCleanup();
             phase = "gameOver";
-            message = "Votre aventure s'arrête ici.";
+            message = "Ton aventure s'arrête ici. Pff, je ne sais même pas à quoi je m'attendais.";
+            log("Vous avez succombé à la fin du tour.");
             return;
         }
 
-        hero.getEtat().setBlock(0);
         for (Entite enemy : livingEnemies()) {
             ((Monstre) enemy).action((Monstre) enemy, hero);
             if (!hero.alive()) {
@@ -95,8 +129,9 @@ public class WebGameSession {
             }
         }
         if (!hero.alive()) {
+            hero.finishCombatCleanup();
             phase = "gameOver";
-            message = "Votre aventure s'arrête ici.";
+            message = "Attends, tu es vraiment mort ? Pff, je ne sais même pas à quoi je m'attendais.";
             log("Vous avez été vaincu.");
             return;
         }
@@ -107,10 +142,9 @@ public class WebGameSession {
         }
 
         turn++;
-        hero.setEnergie(3);
-        for (int i = 0; i < 5; i++) {
-            hero.piocheHero();
-        }
+        hero.getEtat().setBlock(0);
+        hero.beginNextTurn();
+        flushHeroCombatLogs();
         message = "Tour " + turn + " : votre énergie et votre main sont renouvelées.";
         log("Tour " + turn + " : 5 cartes piochées.");
     }
@@ -123,7 +157,7 @@ public class WebGameSession {
         }
         Carte reward = rewards.get(rewardIndex);
         hero.getDeck().add(reward.clone());
-        log("Carte ajoutée au deck : " + reward.presentation() + ".");
+        log("Carte ajoutée au deck : " + reward.presentationAffichee() + ".");
         position++;
         openNextRoom();
     }
@@ -146,7 +180,7 @@ public class WebGameSession {
 
         if (choice == 1) {
             if (hero.getCoin() < 30) {
-                throw new IllegalArgumentException("Il vous faut 30 pièces pour ajouter une carte.");
+                throw new IllegalArgumentException("Il vous faut 30 pièces pour ajouter une carte... sale pauvre.");
             }
             List<Carte> restRewards = salle.getRewardDeck().getCartes();
             if (rewardIndex < 0 || rewardIndex >= restRewards.size()) {
@@ -156,7 +190,7 @@ public class WebGameSession {
             hero.getDeck().add(card.clone());
             hero.setCoin(hero.getCoin() - 30);
             restChoices++;
-            log("Carte achetée au feu de camp : " + card.presentation() + ".");
+            log("Carte achetée au feu de camp : " + card.presentationAffichee() + ".");
             if (restChoices == 2) {
                 position++;
                 openNextRoom();
@@ -175,7 +209,7 @@ public class WebGameSession {
             default: throw new IllegalArgumentException("Choisissez une option de repos valide.");
         }
         if (hero.getCoin() < cost) {
-            throw new IllegalArgumentException("Vous n'avez pas assez de pièces pour cette action.");
+            throw new IllegalArgumentException("Vous n'avez pas assez de pièces pour cette action... sale pauvre.");
         }
 
         switch (choice) {
@@ -214,16 +248,75 @@ public class WebGameSession {
         }
     }
 
+    public synchronized void chooseEvent(int choiceIndex) {
+        requirePhase("event");
+        if (currentEvent == null) {
+            throw new IllegalArgumentException("Aucun événement actif dans cette salle.");
+        }
+        if (eventResolved) {
+            throw new IllegalArgumentException("Cet événement est déjà résolu. Poursuivez votre route.");
+        }
+        List<EventChoice> choices = currentEvent.getChoices();
+        if (choiceIndex < 0 || choiceIndex >= choices.size()) {
+            throw new IllegalArgumentException("Choisissez une option valide.");
+        }
+
+        EventOutcome outcome = choices.get(choiceIndex).resolve(hero, random);
+        eventResolved = true;
+        skipNextRoom = outcome.shouldSkipNextRoom();
+        String outcomeText = outcome.getMessage();
+        if (skipNextRoom) {
+            if (position + 1 >= route.size() || route.get(position + 1) instanceof SalleBoss) {
+                skipNextRoom = false;
+                outcomeText += " (Bon, tu ne vas quand même pas esquiver le boss, faut pas rêver.)";
+            }
+        }
+        eventOutcomeMessage = outcomeText;
+        message = outcomeText;
+        log(outcome.getJournalEntry());
+
+        if (!hero.alive()) {
+            phase = "gameOver";
+            message = outcomeText + " Bref, tu es mort. Je ne sais même pas à quoi je m'attendais.";
+            log("Vous avez succombé pendant l'événement.");
+        }
+    }
+
     public synchronized void continueEvent() {
         requirePhase("event");
-        position++;
+        if (!eventResolved) {
+            throw new IllegalArgumentException("Fais un choix avant de vouloir filer vers la salle suivante.");
+        }
+        position += skipNextRoom ? 2 : 1;
+        skipNextRoom = false;
         openNextRoom();
+    }
+
+    synchronized void triggerEventForTest(DungeonEvent event) {
+        if (hero == null) {
+            throw new IllegalStateException("Démarrez une partie avant de déclencher un événement.");
+        }
+        this.currentEvent = event;
+        this.eventResolved = false;
+        this.eventOutcomeMessage = null;
+        this.skipNextRoom = false;
+        this.phase = "event";
+        this.message = event.getNarratorLine();
+    }
+
+    synchronized Hero getHeroForTest() {
+        return hero;
+    }
+
+    synchronized int getPositionForTest() {
+        return position;
     }
 
     public synchronized String stateJson() {
         StringBuilder json = new StringBuilder("{");
         field(json, "phase", phase).append(',');
         field(json, "message", message).append(',');
+        json.append("\"difficulty\":").append(difficulty).append(',');
         json.append("\"room\":").append(hero == null ? 0 : Math.min(position + 1, route.size())).append(',');
         json.append("\"roomCount\":").append(route == null ? 0 : route.size()).append(',');
         json.append("\"turn\":").append(turn).append(',');
@@ -232,21 +325,27 @@ public class WebGameSession {
         if (hero == null) {
             json.append("null");
         } else {
-            appendEntity(json, hero);
+            appendHero(json, hero);
         }
         json.append(",\"hand\":[");
         if (hero != null) {
-            appendCards(json, hero.getMain().getCartes());
+            appendHandCards(json, hero, hero.getMain().getCartes());
         }
         json.append("],\"enemies\":[");
         if (salle instanceof SalleCombat) {
             appendEntities(json, livingEnemies());
         }
         json.append("],\"rewards\":[");
-        if ("reward".equals(phase) || ("rest".equals(phase) && hero.getCoin() >= 30 && restChoices < 2)) {
-            appendCards(json, salle.getRewardDeck().getCartes());
+        if ("reward".equals(phase) || ("rest".equals(phase) && hero != null && hero.getCoin() >= 30 && restChoices < 2)) {
+            appendRewardCards(json, salle.getRewardDeck().getCartes());
         }
-        json.append("],\"journal\":[");
+        json.append("],\"event\":");
+        if (currentEvent != null && ("event".equals(phase) || "gameOver".equals(phase))) {
+            appendEvent(json, currentEvent, hero, eventResolved, eventOutcomeMessage);
+        } else {
+            json.append("null");
+        }
+        json.append(",\"journal\":[");
         for (int i = 0; i < journal.size(); i++) {
             if (i > 0) json.append(',');
             quote(json, journal.get(i));
@@ -255,13 +354,18 @@ public class WebGameSession {
     }
 
     private void openNextRoom() {
+        currentEvent = null;
+        eventResolved = false;
+        eventOutcomeMessage = null;
+        skipNextRoom = false;
+
         if (hero == null || !hero.alive()) {
             phase = "gameOver";
             return;
         }
         if (position >= route.size()) {
             phase = "victory";
-            message = "Le donjon est vaincu. La victoire est à vous !";
+            message = "Attends, tu as réussi ? Noooon j'y crois pas ! Mes plus sincères félicitations.";
             log(message);
             return;
         }
@@ -275,26 +379,24 @@ public class WebGameSession {
             hero.getMain().vider();
             hero.getDeck().melange(hero.getDeck(), hero.getExile());
             hero.getDeck().melange(hero.getDeck(), hero.getDefausse());
-            hero.setEnergie(3);
-            hero.getEtat().setBlock(0);
-            for (int i = 0; i < 5; i++) hero.piocheHero();
-            message = "Un combat commence.";
+            hero.prepareForCombat(random);
+            flushHeroCombatLogs();
+            message = salle instanceof SalleBoss
+                    ? "Le boss t'attend. Essaie de ne pas mourir au premier tour."
+                    : "Un combat commence. Montre-moi ce que tu vaux.";
             log(message);
         } else if (salle instanceof SalleRepos) {
             phase = "rest";
-            message = "Le feu de camp vous offre un moment de répit.";
-            log(message);
+            message = "Un feu de camp ! Choisis jusqu'à deux améliorations si tes poches suivent.";
+            log("Vous atteignez un feu de camp.");
         } else {
-            int event = new Random().nextInt(10);
-            if (event < 5) {
-                hero.getEtat().setFaible(hero.getEtat().getFaible() + 2);
-                hero.getEtat().setForce(hero.getEtat().getForce() + 3);
-                message = "Une rencontre étrange vous affaiblit, mais vous rend plus puissant.";
-            } else {
-                message = "Vous traversez la salle sans encombre.";
-            }
+            currentEvent = EventCatalog.pickEvent(difficulty, seenEvents, random);
+            seenEvents.add(currentEvent.getId());
+            eventResolved = false;
+            eventOutcomeMessage = null;
             phase = "event";
-            log(message);
+            message = currentEvent.getNarratorLine();
+            log("Événement [" + currentEvent.getCategory().getLabel() + "] : " + currentEvent.getTitle() + ".");
         }
     }
 
@@ -307,13 +409,21 @@ public class WebGameSession {
     private void winCombat() {
         int coins = salle.getCoin();
         hero.setCoin(hero.getCoin() + coins);
+        hero.finishCombatCleanup();
         phase = "reward";
-        message = "Victoire ! Vous récupérez " + coins + " pièces. Choisissez une carte.";
+        message = "Si tu n'es pas mort, c'est déjà pas mal ! +" + coins + " pièces. Choisis une carte.";
         for (Carte card : new ArrayList<>(hero.getMain().getCartes())) {
             hero.getMain().remove(card);
             hero.getDefausse().add(card);
         }
-        log(message);
+        log("Victoire ! +" + coins + " pièces gagnées.");
+    }
+
+    private void flushHeroCombatLogs() {
+        if (hero == null) return;
+        for (String entry : hero.drainCombatLogs()) {
+            log(entry);
+        }
     }
 
     private List<Entite> livingEnemies() {
@@ -335,6 +445,12 @@ public class WebGameSession {
         }
     }
 
+    private static String difficultyIntro(int difficulty) {
+        if (difficulty == 1) return "Éclaireur — tu peux faire mieux que ça";
+        if (difficulty == 2) return "Explorateur";
+        return "Survivant — tout sauf équilibré";
+    }
+
     private static String sanitizeHeroName(String rawName) {
         if (rawName == null) {
             return "Aventurier";
@@ -348,36 +464,89 @@ public class WebGameSession {
 
     private void log(String entry) {
         journal.add(entry);
-        if (journal.size() > 8) journal.remove(0);
+        if (journal.size() > 10) journal.remove(0);
     }
 
-    private static void appendEntity(StringBuilder json, Entite entity) {
+    private static void appendHero(StringBuilder json, Hero hero) {
         json.append('{');
-        field(json, "name", entity.getName()).append(',');
-        json.append("\"hp\":").append(entity.getPvnow()).append(',');
-        json.append("\"maxHp\":").append(entity.getPvmax()).append(',');
-        json.append("\"block\":").append(entity.getEtat().getBlock()).append(',');
-        json.append("\"strength\":").append(entity.getEtat().getForce()).append(',');
-        json.append("\"weak\":").append(entity.getEtat().getFaible()).append(',');
-        json.append("\"vulnerable\":").append(entity.getEtat().getVuln()).append(',');
-        json.append("\"energy\":").append(entity.getEnergie()).append(',');
-        json.append("\"coins\":").append(entity instanceof Hero ? ((Hero) entity).getCoin() : 0).append(',');
-        json.append("\"deckSize\":").append(entity.getDeck().size()).append(',');
-        json.append("\"discardSize\":").append(entity instanceof Hero ? ((Hero) entity).getDefausse().size() : 0);
+        field(json, "name", hero.getName()).append(',');
+        json.append("\"hp\":").append(hero.getPvnow()).append(',');
+        json.append("\"maxHp\":").append(hero.getPvmax()).append(',');
+        json.append("\"block\":").append(hero.getEtat().getBlock()).append(',');
+        json.append("\"strength\":").append(hero.getEtat().getForce()).append(',');
+        json.append("\"weak\":").append(hero.getEtat().getFaible()).append(',');
+        json.append("\"vulnerable\":").append(hero.getEtat().getVuln()).append(',');
+        json.append("\"energy\":").append(hero.getEnergie()).append(',');
+        json.append("\"maxEnergy\":").append(hero.getCurrentCombatMaxEnergy()).append(',');
+        json.append("\"coins\":").append(hero.getCoin()).append(',');
+        json.append("\"deckSize\":").append(hero.getDeck().size()).append(',');
+        json.append("\"discardSize\":").append(hero.getDefausse().size()).append(',');
+        json.append("\"relics\":");
+        appendStringArray(json, hero.getRelics());
+        json.append(",\"activeEffects\":");
+        appendStringArray(json, hero.getActiveEffectBadges());
         json.append('}');
     }
 
-    private static void appendCards(StringBuilder json, List<Carte> cards) {
+    private static void appendHandCards(StringBuilder json, Hero hero, List<Carte> cards) {
+        for (int i = 0; i < cards.size(); i++) {
+            if (i > 0) json.append(',');
+            Carte card = cards.get(i);
+            int effectiveCost = hero.getEffectiveCardCost(card);
+            json.append('{');
+            json.append("\"index\":").append(i).append(',');
+            json.append("\"cost\":").append(effectiveCost).append(',');
+            json.append("\"baseCost\":").append(card.getCout()).append(',');
+            json.append("\"upgraded\":").append(card.isAmelioree()).append(',');
+            field(json, "name", card.presentationAffichee()).append(',');
+            json.append("\"playable\":").append(card instanceof CarteH);
+            json.append('}');
+        }
+    }
+
+    private static void appendRewardCards(StringBuilder json, List<Carte> cards) {
         for (int i = 0; i < cards.size(); i++) {
             if (i > 0) json.append(',');
             Carte card = cards.get(i);
             json.append('{');
             json.append("\"index\":").append(i).append(',');
             json.append("\"cost\":").append(card.getCout()).append(',');
-            field(json, "name", card.presentation()).append(',');
+            field(json, "name", card.presentationAffichee()).append(',');
             json.append("\"playable\":").append(card instanceof CarteH);
             json.append('}');
         }
+    }
+
+    private static void appendEvent(StringBuilder json, DungeonEvent event, Hero hero,
+                                    boolean resolved, String outcomeMessage) {
+        json.append('{');
+        field(json, "id", event.getId()).append(',');
+        field(json, "category", event.getCategory().getCode()).append(',');
+        field(json, "categoryLabel", event.getCategory().getLabel()).append(',');
+        field(json, "title", event.getTitle()).append(',');
+        field(json, "description", event.getDescription()).append(',');
+        field(json, "narrator", event.getNarratorLine()).append(',');
+        json.append("\"resolved\":").append(resolved).append(',');
+        json.append("\"outcome\":");
+        if (outcomeMessage == null) {
+            json.append("null");
+        } else {
+            quote(json, outcomeMessage);
+        }
+        json.append(",\"choices\":[");
+        List<EventChoice> choices = event.getChoices();
+        for (int i = 0; i < choices.size(); i++) {
+            if (i > 0) json.append(',');
+            EventChoice choice = choices.get(i);
+            json.append('{');
+            json.append("\"index\":").append(i).append(',');
+            field(json, "label", choice.getLabel()).append(',');
+            field(json, "detail", choice.getDetail()).append(',');
+            json.append("\"coinCost\":").append(choice.getCoinCost()).append(',');
+            json.append("\"available\":").append(!resolved && choice.isAvailable(hero));
+            json.append('}');
+        }
+        json.append("]}");
     }
 
     private static void appendEntities(StringBuilder json, List<Entite> entities) {
@@ -393,6 +562,15 @@ public class WebGameSession {
         }
     }
 
+    private static void appendStringArray(StringBuilder json, List<String> items) {
+        json.append('[');
+        for (int i = 0; i < items.size(); i++) {
+            if (i > 0) json.append(',');
+            quote(json, items.get(i));
+        }
+        json.append(']');
+    }
+
     private static StringBuilder field(StringBuilder json, String key, String value) {
         quote(json, key);
         json.append(':');
@@ -402,20 +580,22 @@ public class WebGameSession {
 
     private static void quote(StringBuilder json, String value) {
         json.append('"');
-        for (int i = 0; i < value.length(); i++) {
-            char character = value.charAt(i);
-            if (character == '"' || character == '\\') {
-                json.append('\\').append(character);
-            } else if (character == '\n') {
-                json.append("\\n");
-            } else if (character == '\r') {
-                json.append("\\r");
-            } else if (character == '\t') {
-                json.append("\\t");
-            } else if (character < 0x20) {
-                json.append(String.format("\\u%04x", (int) character));
-            } else {
-                json.append(character);
+        if (value != null) {
+            for (int i = 0; i < value.length(); i++) {
+                char character = value.charAt(i);
+                if (character == '"' || character == '\\') {
+                    json.append('\\').append(character);
+                } else if (character == '\n') {
+                    json.append("\\n");
+                } else if (character == '\r') {
+                    json.append("\\r");
+                } else if (character == '\t') {
+                    json.append("\\t");
+                } else if (character < 0x20) {
+                    json.append(String.format("\\u%04x", (int) character));
+                } else {
+                    json.append(character);
+                }
             }
         }
         json.append('"');

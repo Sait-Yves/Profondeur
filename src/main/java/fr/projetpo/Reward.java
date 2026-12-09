@@ -38,6 +38,17 @@ public class Reward implements Cloneable{
         }
     }
 
+    public static Carte genererCarteRare() {
+        return genererCarteRarete("Rare");
+    }
+
+    public static Carte genererCartePuissante(Random random) {
+        List<Carte> pool = new ArrayList<>();
+        pool.addAll(getCartesDisponibles("Non-Commune"));
+        pool.addAll(getCartesDisponibles("Rare"));
+        return pool.get(random.nextInt(pool.size())).clone();
+    }
+
     // Méthode pour générer une carte selon la rareté
     private static Carte genererCarteRarete(String rarete) {
         List<Carte> cartesDisponibles = getCartesDisponibles(rarete);

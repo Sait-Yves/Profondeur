@@ -59,6 +59,7 @@ public class Chemin {
         route.clear();
 
         route.add(facile.clone());
+        route.add(chance.clone());
         route.add(facile.clone());
         route.add(chance.clone());
         route.add(moyen.clone());
@@ -66,8 +67,8 @@ public class Chemin {
         route.add(calme.clone());
         route.add(moyen.clone());
         route.add(moyen.clone());
-        route.add(moyen.clone());
         route.add(chance.clone());
+        route.add(moyen.clone());
 
         route.add(calme.clone());
         route.add(dur.clone());
@@ -79,15 +80,16 @@ public class Chemin {
         route.clear();
 
         route.add(moyen.clone());
+        route.add(chance.clone());
         route.add(moyen.clone());
         route.add(chance.clone());
         route.add(moyen.clone());
-        
 
         route.add(calme.clone());
         route.add(chance.clone());
         route.add(moyen.clone());
         route.add(dur.clone());
+        route.add(chance.clone());
         route.add(moyen.clone());
         route.add(dur.clone());
         route.add(chance.clone());
@@ -98,7 +100,6 @@ public class Chemin {
         route.add(dur.clone());
         route.add(dur.clone());
 
-        
         route.add(calme.clone());
         route.add(new SalleBoss());
     }

@@ -22,6 +22,13 @@ public  abstract class Entite implements Cloneable{
         return pvmax;
     }
 
+    public void setPvmax(int pvmax) {
+        this.pvmax = Math.max(1, pvmax);
+        if (this.pvnow > this.pvmax) {
+            this.pvnow = this.pvmax;
+        }
+    }
+
     protected int pvnow;
     public int getPvnow() {
         return pvnow;

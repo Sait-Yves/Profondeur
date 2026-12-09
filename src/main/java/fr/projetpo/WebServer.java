@@ -112,6 +112,8 @@ public class WebServer {
                     session.chooseReward(integerField(request, "index", -1));
                 } else if ("/api/rest".equals(path)) {
                     session.chooseRest(integerField(request, "choice", -1), integerField(request, "index", -1));
+                } else if ("/api/event".equals(path)) {
+                    session.chooseEvent(integerField(request, "choice", -1));
                 } else if ("/api/continue".equals(path)) {
                     session.continueEvent();
                 } else {
