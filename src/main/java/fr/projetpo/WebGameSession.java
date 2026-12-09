@@ -22,7 +22,8 @@ public class WebGameSession {
             throw new IllegalArgumentException("La difficulté doit être comprise entre 1 et 3.");
         }
 
-        hero = new Hero(name);
+        String sanitizedName = sanitizeHeroName(name);
+        hero = new Hero(sanitizedName);
         Chemin chemin = new Chemin();
         if (difficulty == 1) {
             chemin.easy();
@@ -332,6 +333,17 @@ public class WebGameSession {
         if (!expected.equals(phase)) {
             throw new IllegalArgumentException("Cette action n'est pas disponible à cette étape.");
         }
+    }
+
+    private static String sanitizeHeroName(String rawName) {
+        if (rawName == null) {
+            return "Aventurier";
+        }
+        String cleaned = rawName.replaceAll("[\\p{Cntrl}]", "").trim();
+        if (cleaned.isEmpty()) {
+            return "Aventurier";
+        }
+        return cleaned.length() > 24 ? cleaned.substring(0, 24) : cleaned;
     }
 
     private void log(String entry) {

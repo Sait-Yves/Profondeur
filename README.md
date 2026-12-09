@@ -31,13 +31,24 @@ java -jar target\les-profondeurs-1.0.0.jar
 
 Ouvrez [http://127.0.0.1:8080](http://127.0.0.1:8080) dans votre navigateur. Le serveur doit rester lancé pendant la partie ; arrêtez-le avec `Ctrl+C`.
 
-Le serveur écoute uniquement sur l'ordinateur local. Pour utiliser un autre port, indiquez-le comme argument :
+Le serveur écoute par défaut sur `0.0.0.0` (toutes les interfaces) et lit automatiquement les variables d'environnement `PORT` (défaut `8080`) et `HOST` (défaut `0.0.0.0`). Pour utiliser un autre port en argument :
 
 ```powershell
 java -jar target\les-profondeurs-1.0.0.jar 9090
 ```
 
 Puis ouvrez [http://127.0.0.1:9090](http://127.0.0.1:9090).
+
+## Déployer gratuitement sur Render (Docker)
+
+Le dépôt inclut un `Dockerfile` multi-étapes et un blueprint `render.yaml` configurés pour l'offre gratuite de **Render** :
+
+1. Poussez vos modifications sur GitHub (`git push`).
+2. Sur [render.com](https://render.com), cliquez sur **New + → Blueprint** (ou **Web Service**), puis sélectionnez votre dépôt GitHub.
+3. Render détecte automatiquement `render.yaml` (région `frankfurt`, plan `free`, healthcheck `/health`).
+4. Une fois le déploiement terminé, copiez l'URL publique HTTPS (ex. `https://les-profondeurs.onrender.com`) et reliez-la à votre portfolio.
+
+> Note : sur le plan gratuit de Render, le service passe en veille après 15 minutes d'inactivité (le premier chargement après veille prend ~20 à 40 secondes). Chaque visiteur dispose de sa propre session de jeu isolée par cookie.
 
 ## Vérifier le moteur
 

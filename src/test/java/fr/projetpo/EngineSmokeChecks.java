@@ -6,18 +6,24 @@ import fr.projetpo.carte.Gourdin;
 import fr.projetpo.carte.Heurt;
 import fr.projetpo.carte.Offrande;
 import fr.projetpo.carte.VoleeCoups;
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.ArrayList;
 
 public final class EngineSmokeChecks {
     private EngineSmokeChecks() {
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         verifyHeroAndCardProperties();
         verifyDamageAndHealing();
         verifyDiscardReshuffle();
         verifyCombatTurn();
-        System.out.println("Vérifications du moteur réussies.");
+        verifyWebServerEndpointsAndSessions();
+        System.out.println("Vérifications du moteur et du serveur réussies.");
     }
 
     private static void verifyHeroAndCardProperties() {
@@ -80,6 +86,92 @@ public final class EngineSmokeChecks {
         check(!session.stateJson().contains("\"energy\":3"), "Une carte doit consommer son coût en énergie.");
         session.endTurn();
         check(session.stateJson().contains("\"turn\":2"), "Le tour suivant doit être correctement initialisé.");
+    }
+
+    private static void verifyWebServerEndpointsAndSessions() throws Exception {
+        WebServer server = new WebServer("127.0.0.1", 0);
+        server.start();
+        try {
+            String baseUrl = "http://127.0.0.1:" + server.getPort();
+            HttpClient clientA = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+            HttpClient clientB = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+            HttpClient statelessClient = HttpClient.newHttpClient();
+
+            HttpResponse<String> health = statelessClient.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/health")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            check(health.statusCode() == 200 && health.body().contains("\"status\":\"ok\""),
+                    "GET /health doit renvoyer 200 OK.");
+
+            HttpResponse<Void> headRoot = statelessClient.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/"))
+                            .method("HEAD", HttpRequest.BodyPublishers.noBody()).build(),
+                    HttpResponse.BodyHandlers.discarding());
+            check(headRoot.statusCode() == 200, "HEAD / doit renvoyer 200 OK.");
+
+            HttpResponse<Void> favicon = statelessClient.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/favicon.ico")).GET().build(),
+                    HttpResponse.BodyHandlers.discarding());
+            check(favicon.statusCode() == 204, "GET /favicon.ico doit renvoyer 204.");
+
+            HttpResponse<String> initialState = statelessClient.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/api/state")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            check(initialState.statusCode() == 200 && initialState.body().contains("\"phase\":\"title\""),
+                    "GET /api/state sans cookie doit renvoyer l'écran titre.");
+
+            HttpResponse<String> playWithoutSession = statelessClient.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/api/play"))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString("{\"card\":0,\"target\":0}"))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+            check(playWithoutSession.statusCode() == 400,
+                    "POST /api/play sans session doit renvoyer 400.");
+
+            HttpResponse<String> startA = clientA.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/api/start"))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"Alice\",\"difficulty\":1}"))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+            check(startA.statusCode() == 200 && startA.body().contains("\"name\":\"Alice\""),
+                    "Le client A doit démarrer sa partie sous le nom Alice.");
+            check(startA.headers().firstValue("Set-Cookie").orElse("").contains("PROFONDEURS_SESSION="),
+                    "POST /api/start doit définir le cookie de session.");
+
+            HttpResponse<String> startB = clientB.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/api/start"))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"BobAvecUnNomBeaucoupTropLongPourLaLimite\",\"difficulty\":2}"))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+            check(startB.statusCode() == 200 && startB.body().contains("\"name\":\"BobAvecUnNomBeaucoupTrop\""),
+                    "Le nom du héros doit être tronqué à 24 caractères côté serveur.");
+
+            HttpResponse<String> startHttps = statelessClient.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/api/start"))
+                            .header("Content-Type", "application/json")
+                            .header("X-Forwarded-Proto", "https")
+                            .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"Claire\",\"difficulty\":1}"))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+            check(startHttps.headers().firstValue("Set-Cookie").orElse("").contains("; Secure"),
+                    "Le cookie doit être marqué Secure derrière un proxy HTTPS.");
+
+            HttpResponse<String> stateA = clientA.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/api/state")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> stateB = clientB.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/api/state")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            check(stateA.body().contains("\"name\":\"Alice\"") && !stateA.body().contains("BobAvecUnNomBeaucoupTrop"),
+                    "La session du client A doit rester isolée de celle du client B.");
+            check(stateB.body().contains("\"name\":\"BobAvecUnNomBeaucoupTrop\"") && !stateB.body().contains("\"name\":\"Alice\""),
+                    "La session du client B doit rester isolée de celle du client A.");
+        } finally {
+            server.stop();
+        }
     }
 
     private static void check(boolean condition, String message) {

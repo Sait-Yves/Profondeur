@@ -10,17 +10,27 @@ let gameState = null;
 let selectedCard = null;
 let selectedTarget = 0;
 let toastTimer;
+let requestInFlight = false;
 
 async function request(path, payload) {
   const options = payload === undefined
-    ? { headers: { Accept: "application/json" } }
+    ? { credentials: "same-origin", headers: { Accept: "application/json" } }
     : {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(payload)
       };
   const response = await fetch(path, options);
-  const body = await response.json();
+  const raw = await response.text();
+  let body = {};
+  if (raw) {
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      throw new Error("Le serveur démarre ou a renvoyé une réponse inattendue. Réessayez dans un instant.");
+    }
+  }
   if (!response.ok) throw new Error(body.error || "La requête n’a pas abouti.");
   return body;
 }
@@ -236,21 +246,29 @@ function renderJournal(entries) {
 }
 
 async function act(path, payload) {
+  if (requestInFlight) return;
+  requestInFlight = true;
   try {
     render(await request(path, payload));
   } catch (error) {
     showError(error.message);
+  } finally {
+    requestInFlight = false;
   }
 }
 
 startForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (requestInFlight) return;
   const name = document.querySelector("#hero-name").value.trim() || "Aventurier";
   const difficulty = Number(document.querySelector("#difficulty").value);
+  requestInFlight = true;
   try {
     render(await request("/api/start", { name, difficulty }));
   } catch (error) {
     showError(error.message);
+  } finally {
+    requestInFlight = false;
   }
 });
 

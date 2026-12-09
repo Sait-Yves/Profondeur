@@ -1,0 +1,10 @@
+.git/
+.gitignore
+.idea/
+.metals/
+.vscode/
+target/
+*.class
+*.md
+test.ps1
+render.yaml
