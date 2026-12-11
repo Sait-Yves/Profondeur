@@ -287,6 +287,20 @@ public final class EngineSmokeChecks {
                     HttpResponse.BodyHandlers.discarding());
             check(favicon.statusCode() == 204, "GET /favicon.ico doit renvoyer 204.");
 
+            HttpResponse<byte[]> bgAsset = statelessClient.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/assets/dungeon_arena_bg.jpg")).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            check(bgAsset.statusCode() == 200
+                            && bgAsset.headers().firstValue("Content-Type").orElse("").equals("image/jpeg")
+                            && bgAsset.body().length > 1000
+                            && (bgAsset.body()[0] & 0xFF) == 0xFF && (bgAsset.body()[1] & 0xFF) == 0xD8,
+                    "GET /assets/dungeon_arena_bg.jpg doit servir une image JPEG valide.");
+
+            HttpResponse<Void> invalidAsset = statelessClient.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/assets/..%2Findex.html")).GET().build(),
+                    HttpResponse.BodyHandlers.discarding());
+            check(invalidAsset.statusCode() == 404, "Les chemins invalides sous /assets doivent renvoyer 404.");
+
             HttpResponse<String> initialState = statelessClient.send(
                     HttpRequest.newBuilder(URI.create(baseUrl + "/api/state")).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
@@ -319,6 +333,9 @@ public final class EngineSmokeChecks {
                     HttpResponse.BodyHandlers.ofString());
             check(startA.statusCode() == 200 && startA.body().contains("\"name\":\"Alice\""),
                     "Le client A doit démarrer sa partie sous le nom Alice.");
+            check(startA.body().contains("\"rooms\":[") && startA.body().contains("\"deckCards\":[")
+                            && startA.body().contains("\"exileSize\":") && startA.body().contains("\"rarity\":"),
+                    "L'état JSON doit exposer la frise des salles, les piles du deck et la rareté des cartes.");
             check(startA.headers().firstValue("Set-Cookie").orElse("").contains("PROFONDEURS_SESSION="),
                     "POST /api/start doit définir le cookie de session.");
 

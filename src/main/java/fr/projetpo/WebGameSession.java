@@ -29,6 +29,7 @@ public class WebGameSession {
     private boolean eventResolved;
     private String eventOutcomeMessage;
     private boolean skipNextRoom;
+    private int lastRewardCoins;
 
     public WebGameSession() {
         this(new Random());
@@ -63,6 +64,7 @@ public class WebGameSession {
         eventResolved = false;
         eventOutcomeMessage = null;
         skipNextRoom = false;
+        lastRewardCoins = 0;
         log("L'aventure de " + hero.getName() + " commence (" + difficultyIntro(difficulty) + ").");
         openNextRoom();
     }
@@ -319,7 +321,13 @@ public class WebGameSession {
         json.append("\"difficulty\":").append(difficulty).append(',');
         json.append("\"room\":").append(hero == null ? 0 : Math.min(position + 1, route.size())).append(',');
         json.append("\"roomCount\":").append(route == null ? 0 : route.size()).append(',');
-        json.append("\"turn\":").append(turn).append(',');
+        json.append("\"isBoss\":").append(salle instanceof SalleBoss).append(',');
+        json.append("\"lastRewardCoins\":").append(lastRewardCoins).append(',');
+        json.append("\"rooms\":[");
+        if (route != null) {
+            appendRooms(json, route, position, phase);
+        }
+        json.append("],\"turn\":").append(turn).append(',');
         json.append("\"restChoices\":").append(restChoices).append(',');
         json.append("\"hero\":");
         if (hero == null) {
@@ -336,7 +344,7 @@ public class WebGameSession {
             appendEntities(json, livingEnemies());
         }
         json.append("],\"rewards\":[");
-        if ("reward".equals(phase) || ("rest".equals(phase) && hero != null && hero.getCoin() >= 30 && restChoices < 2)) {
+        if (("reward".equals(phase) || "rest".equals(phase)) && salle != null && salle.getRewardDeck() != null) {
             appendRewardCards(json, salle.getRewardDeck().getCartes());
         }
         json.append("],\"event\":");
@@ -358,6 +366,7 @@ public class WebGameSession {
         eventResolved = false;
         eventOutcomeMessage = null;
         skipNextRoom = false;
+        lastRewardCoins = 0;
 
         if (hero == null || !hero.alive()) {
             phase = "gameOver";
@@ -408,6 +417,7 @@ public class WebGameSession {
 
     private void winCombat() {
         int coins = salle.getCoin();
+        lastRewardCoins = coins;
         hero.setCoin(hero.getCoin() + coins);
         hero.finishCombatCleanup();
         phase = "reward";
@@ -481,7 +491,17 @@ public class WebGameSession {
         json.append("\"coins\":").append(hero.getCoin()).append(',');
         json.append("\"deckSize\":").append(hero.getDeck().size()).append(',');
         json.append("\"discardSize\":").append(hero.getDefausse().size()).append(',');
-        json.append("\"relics\":");
+        json.append("\"exileSize\":").append(hero.getExile().size()).append(',');
+        json.append("\"totalDeckSize\":").append(
+                hero.getDeck().size() + hero.getMain().size() + hero.getDefausse().size() + hero.getExile().size()
+        ).append(',');
+        json.append("\"deckCards\":[");
+        appendRewardCards(json, hero.getDeck().getCartes());
+        json.append("],\"discardCards\":[");
+        appendRewardCards(json, hero.getDefausse().getCartes());
+        json.append("],\"exileCards\":[");
+        appendRewardCards(json, hero.getExile().getCartes());
+        json.append("],\"relics\":");
         appendStringArray(json, hero.getRelics());
         json.append(",\"activeEffects\":");
         appendStringArray(json, hero.getActiveEffectBadges());
@@ -498,6 +518,8 @@ public class WebGameSession {
             json.append("\"cost\":").append(effectiveCost).append(',');
             json.append("\"baseCost\":").append(card.getCout()).append(',');
             json.append("\"upgraded\":").append(card.isAmelioree()).append(',');
+            field(json, "rarity", cardRarity(card)).append(',');
+            field(json, "cardKind", cardKind(card)).append(',');
             field(json, "name", card.presentationAffichee()).append(',');
             json.append("\"playable\":").append(card instanceof CarteH);
             json.append('}');
@@ -511,9 +533,83 @@ public class WebGameSession {
             json.append('{');
             json.append("\"index\":").append(i).append(',');
             json.append("\"cost\":").append(card.getCout()).append(',');
+            json.append("\"upgraded\":").append(card.isAmelioree()).append(',');
+            field(json, "rarity", cardRarity(card)).append(',');
+            field(json, "cardKind", cardKind(card)).append(',');
             field(json, "name", card.presentationAffichee()).append(',');
             json.append("\"playable\":").append(card instanceof CarteH);
             json.append('}');
+        }
+    }
+
+    private static void appendRooms(StringBuilder json, List<Salle> route, int position, String phase) {
+        for (int i = 0; i < route.size(); i++) {
+            if (i > 0) json.append(',');
+            Salle room = route.get(i);
+            String type = room instanceof SalleBoss ? "boss"
+                    : room instanceof SalleCombat ? "combat"
+                    : room instanceof SalleRepos ? "rest"
+                    : "event";
+            String status = "victory".equals(phase) || i < position ? "done"
+                    : i == position ? "current"
+                    : "upcoming";
+            json.append('{');
+            json.append("\"index\":").append(i + 1).append(',');
+            field(json, "type", type).append(',');
+            field(json, "status", status);
+            json.append('}');
+        }
+    }
+
+    private static String cardRarity(Carte card) {
+        if (!(card instanceof CarteH) || card instanceof Hallucination) {
+            return "curse";
+        }
+        String simple = card.getClass().getSimpleName();
+        switch (simple) {
+            case "Gourdin":
+            case "Invincible":
+            case "Offrande":
+            case "FormeDemoniaque":
+                return "rare";
+            case "Saignee":
+            case "Hemokinesie":
+            case "Uppercut":
+            case "VoleeCoups":
+            case "VoirRouge":
+            case "Enflammer":
+            case "Desarmement":
+            case "OndeChoc":
+            case "Tenacite":
+                return "uncommon";
+            default:
+                return "common";
+        }
+    }
+
+    private static String cardKind(Carte card) {
+        if (!(card instanceof CarteH) || card instanceof Hallucination) {
+            return "curse";
+        }
+        if (card instanceof Multicible) {
+            return "aoe";
+        }
+        String simple = card.getClass().getSimpleName();
+        switch (simple) {
+            case "Defense":
+            case "VagueFer":
+            case "Invincible":
+            case "Tenacite":
+                return "defense";
+            case "Saignee":
+            case "VoirRouge":
+            case "Enflammer":
+            case "Desarmement":
+            case "Offrande":
+            case "FormeDemoniaque":
+                return "skill";
+            default:
+                return "attack";
         }
     }
 
@@ -552,12 +648,24 @@ public class WebGameSession {
     private static void appendEntities(StringBuilder json, List<Entite> entities) {
         for (int i = 0; i < entities.size(); i++) {
             if (i > 0) json.append(',');
+            Entite entity = entities.get(i);
+            String tag = entity instanceof Hexaghost ? "Boss"
+                    : entity instanceof Cultiste ? "Rituel"
+                    : entity instanceof Machouilleur ? "Fauve"
+                    : entity instanceof PSA || entity instanceof SA ? "Acide"
+                    : entity instanceof PSP || entity instanceof SP ? "Piquant"
+                    : "Hostile";
             json.append('{');
             json.append("\"index\":").append(i).append(',');
-            field(json, "name", entities.get(i).getName()).append(',');
-            json.append("\"hp\":").append(entities.get(i).getPvnow()).append(',');
-            json.append("\"maxHp\":").append(entities.get(i).getPvmax()).append(',');
-            json.append("\"block\":").append(entities.get(i).getEtat().getBlock());
+            field(json, "name", entity.getName()).append(',');
+            field(json, "tag", tag).append(',');
+            json.append("\"isBoss\":").append(entity instanceof Hexaghost).append(',');
+            json.append("\"hp\":").append(entity.getPvnow()).append(',');
+            json.append("\"maxHp\":").append(entity.getPvmax()).append(',');
+            json.append("\"block\":").append(entity.getEtat().getBlock()).append(',');
+            json.append("\"strength\":").append(entity.getEtat().getForce()).append(',');
+            json.append("\"weak\":").append(entity.getEtat().getFaible()).append(',');
+            json.append("\"vulnerable\":").append(entity.getEtat().getVuln());
             json.append('}');
         }
     }

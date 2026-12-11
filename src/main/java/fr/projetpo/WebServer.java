@@ -27,6 +27,7 @@ public class WebServer {
     private static final long SESSION_TTL_MILLIS = TimeUnit.MINUTES.toMillis(60);
     private static final String SESSION_COOKIE = "PROFONDEURS_SESSION";
     private static final Pattern SESSION_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{16,64}$");
+    private static final Pattern ASSET_NAME_PATTERN = Pattern.compile("^[a-z0-9_-]+\\.(jpg|jpeg|png|webp|svg)$");
     private static final String INITIAL_STATE_JSON = new WebGameSession().stateJson();
 
     private final ConcurrentHashMap<String, SessionEntry> sessions = new ConcurrentHashMap<>();
@@ -144,6 +145,10 @@ public class WebServer {
             sendNoContent(exchange);
             return;
         }
+        if (path.startsWith("/assets/")) {
+            serveAsset(exchange, path.substring("/assets/".length()));
+            return;
+        }
         String fileName;
         String contentType;
         if ("/".equals(path) || "/index.html".equals(path)) {
@@ -172,6 +177,33 @@ public class WebServer {
             return;
         }
         send(exchange, 200, contentType, Files.readString(file, StandardCharsets.UTF_8), "no-cache");
+    }
+
+    private void serveAsset(HttpExchange exchange, String assetName) throws IOException {
+        if (!ASSET_NAME_PATTERN.matcher(assetName).matches()) {
+            send(exchange, 404, "text/plain; charset=utf-8", "Ressource introuvable.", "no-store");
+            return;
+        }
+        String contentType = assetContentType(assetName);
+        try (InputStream resource = WebServer.class.getResourceAsStream("/web/assets/" + assetName)) {
+            if (resource != null) {
+                sendBytes(exchange, 200, contentType, resource.readAllBytes(), "public, max-age=86400");
+                return;
+            }
+        }
+        Path file = Path.of("web", "assets", assetName);
+        if (!Files.isRegularFile(file)) {
+            send(exchange, 404, "text/plain; charset=utf-8", "Ressource introuvable.", "no-store");
+            return;
+        }
+        sendBytes(exchange, 200, contentType, Files.readAllBytes(file), "public, max-age=86400");
+    }
+
+    private static String assetContentType(String fileName) {
+        if (fileName.endsWith(".png")) return "image/png";
+        if (fileName.endsWith(".webp")) return "image/webp";
+        if (fileName.endsWith(".svg")) return "image/svg+xml";
+        return "image/jpeg";
     }
 
     private WebGameSession findSession(HttpExchange exchange) {
@@ -352,7 +384,11 @@ public class WebServer {
 
     private static void send(HttpExchange exchange, int status, String contentType, String body, String cacheControl)
             throws IOException {
-        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        sendBytes(exchange, status, contentType, body.getBytes(StandardCharsets.UTF_8), cacheControl);
+    }
+
+    private static void sendBytes(HttpExchange exchange, int status, String contentType, byte[] bytes, String cacheControl)
+            throws IOException {
         exchange.getResponseHeaders().set("Content-Type", contentType);
         exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
         exchange.getResponseHeaders().set("Referrer-Policy", "same-origin");

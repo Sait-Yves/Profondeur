@@ -3,135 +3,536 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111522">
-  <title>Les profondeurs — Jeu de cartes</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111522' stroke='%23d3a76a' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' fill='%23f0c98e'%3EP%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#10131A">
+  <title>Les profondeurs — Roguelike Deck-Builder</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310131A' stroke='%23D3A76A' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='36' fill='%23D3A76A'%3EP%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Recursive:wght@400;600;700&family=Spline+Sans+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="Accueil Les profondeurs">
-        <span class="brand-mark" aria-hidden="true">P</span>
-        <span>LES <strong>PROFONDEURS</strong></span>
-      </a>
-      <div class="topbar-meta">
-        <span class="status-dot"></span>
-        <span>EXPÉDITION EN COURS</span>
+  <!-- ==================== VIEW 1: ÉCRAN D'ACCUEIL (MAQUETTE 1) ==================== -->
+  <div id="view-welcome" class="screen screen-atmospheric">
+    <img src="/assets/dungeon_arena_bg.jpg" alt="" class="backdrop-img backdrop-25" aria-hidden="true">
+    <div class="backdrop-scrim"></div>
+
+    <header class="topbar topbar-welcome">
+      <div class="topbar-inner container-wide">
+        <div class="topbar-left">
+          <a id="portfolio-link-top" class="link-back" href="https://github.com/Sait-Yves" target="_blank" rel="noopener noreferrer">
+            <span class="material-symbols-outlined icon-md" aria-hidden="true">arrow_back</span>
+            <span>Portfolio</span>
+          </a>
+          <span class="topbar-sep" aria-hidden="true">|</span>
+          <div class="brand">
+            <span class="brand-badge" aria-hidden="true">
+              <span class="material-symbols-outlined icon-md">explore</span>
+            </span>
+            <span class="brand-title">LES PROFONDEURS</span>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm js-open-rules" type="button" aria-label="Afficher les règles du jeu">
+          <span class="material-symbols-outlined icon-md text-primary" aria-hidden="true">help</span>
+          <span>Règles</span>
+        </button>
       </div>
-      <button id="new-game" class="button button-secondary new-game-button hidden" type="button">Nouvelle partie</button>
     </header>
 
-    <main>
-      <section id="welcome" class="welcome panel">
-        <div class="eyebrow">UN JEU DE CARTES &amp; D’AVENTURE</div>
-        <h1>Chaque salle<br><span>est un nouveau défi.</span></h1>
-        <p>Composez votre deck, survivez aux combats et allez au bout du donjon.</p>
+    <main class="welcome-main">
+      <section class="welcome-card">
+        <div class="welcome-head">
+          <span class="pill pill-primary-soft">ROGUELIKE DECK-BUILDER</span>
+          <h1 class="display-title">Les profondeurs</h1>
+          <p class="welcome-subtitle">
+            Assemblez votre deck, maîtrisez votre énergie et survivez aux salles d’un donjon qui ne pardonne aucune erreur.
+          </p>
+        </div>
+
+        <div class="narrator-box">
+          <span class="narrator-avatar" aria-hidden="true">
+            <span class="material-symbols-outlined icon-md">forum</span>
+          </span>
+          <div class="narrator-copy">
+            <span class="eyebrow text-primary">LE NARRATEUR</span>
+            <p class="narrator-text">« Bienvenue chez moi. Essaie de ne pas mourir dès la première salle… j’ai parié deux pièces sur toi. »</p>
+          </div>
+        </div>
+
         <form id="start-form" class="start-form">
-          <label for="hero-name">Votre nom</label>
-          <input id="hero-name" name="name" maxlength="24" autocomplete="given-name" placeholder="Aventurier" value="Aventurier">
-          <label for="difficulty">Difficulté</label>
-          <select id="difficulty" name="difficulty">
-            <option value="1">Éclaireur — facile</option>
-            <option value="2" selected>Explorateur — intermédiaire</option>
-            <option value="3">Survivant — difficile</option>
-          </select>
-          <button id="cancel-start" class="button button-secondary hidden" type="button">Continuer la partie</button>
-          <button class="button button-primary" type="submit">Commencer l’aventure <span aria-hidden="true">→</span></button>
+          <div class="field-group">
+            <label for="hero-name" class="field-label">
+              Nom du héros <span class="field-hint">(max 24 caractères)</span>
+            </label>
+            <input id="hero-name" name="name" type="text" maxlength="24" autocomplete="given-name" placeholder="Entrez le nom de votre aventurier…" value="Aventurier">
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Niveau de difficulté</span>
+            <input id="difficulty" name="difficulty" type="hidden" value="2">
+            <div class="difficulty-grid" role="radiogroup" aria-label="Niveau de difficulté">
+              <button type="button" class="diff-card" data-difficulty="1" aria-pressed="false">
+                <div class="diff-head">
+                  <h2>Éclaireur</h2>
+                  <span class="pill pill-emerald-soft">Facile</span>
+                </div>
+                <p>Plus de bénédictions, parcours plus court (11 salles) et ennemis moins agressifs pour découvrir les mécaniques.</p>
+              </button>
+
+              <button type="button" class="diff-card is-selected" data-difficulty="2" aria-pressed="true">
+                <div class="diff-head">
+                  <h2>Explorateur</h2>
+                  <span class="pill pill-primary">Équilibré</span>
+                </div>
+                <p>L’expérience originelle des Profondeurs (14 salles + Boss). Chaque choix compte entre deck et prise de risque.</p>
+              </button>
+
+              <button type="button" class="diff-card" data-difficulty="3" aria-pressed="false">
+                <div class="diff-head">
+                  <h2>Survivant</h2>
+                  <span class="pill pill-error">Difficile</span>
+                </div>
+                <p>20 salles, pièges et malédictions fréquents, ennemis implacables. « Tout sauf équilibré. »</p>
+              </button>
+            </div>
+          </div>
+
+          <div class="cta-row">
+            <button class="btn btn-primary btn-lg" type="submit">
+              <span>Commencer l’aventure</span>
+              <span class="material-symbols-outlined icon-md" aria-hidden="true">arrow_forward</span>
+            </button>
+            <button id="cancel-start" class="btn btn-secondary btn-lg hidden" type="button">
+              <span class="material-symbols-outlined icon-md text-primary" aria-hidden="true">play_arrow</span>
+              <span>Continuer la partie</span>
+            </button>
+          </div>
         </form>
       </section>
+    </main>
 
-      <section id="game" class="game hidden" aria-live="polite">
-        <div class="game-heading">
+    <footer class="welcome-footer">
+      <div class="footer-inner container-wide">
+        <span>Moteur Java 17 pur · Sessions isolées par cookie</span>
+        <a class="footer-link" href="https://github.com/Sait-Yves/Profondeur" target="_blank" rel="noopener noreferrer">
+          <span class="material-symbols-outlined icon-sm" aria-hidden="true">code</span>
+          <span>Code source sur GitHub</span>
+        </a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== VIEW 2/3/4: EXPÉDITION EN COURS ==================== -->
+  <div id="view-run" class="screen hidden" aria-live="polite">
+    <!-- Persistent Top HUD -->
+    <header class="topbar topbar-sticky">
+      <div class="topbar-inner container-run">
+        <div class="brand">
+          <span class="brand-badge brand-badge-lg" aria-hidden="true">
+            <span class="material-symbols-outlined icon-md">explore</span>
+          </span>
           <div>
-            <div class="eyebrow" id="room-label">DONJON</div>
-            <h1 id="phase-title">Combat</h1>
+            <div class="brand-title">LES PROFONDEURS</div>
+            <div id="hud-subtitle" class="brand-sub">Expédition en cours</div>
           </div>
-          <div class="room-counter" id="room-counter">Salle 1 / 1</div>
         </div>
 
-        <div class="battle-layout">
-          <section class="arena panel">
-            <div class="section-heading">
-              <span class="eyebrow" id="arena-eyebrow">ADVERSAIRES</span>
-              <span id="enemy-count" class="muted"></span>
-            </div>
-            <div id="enemies" class="enemy-list"></div>
-            <article id="event-card" class="event-card hidden" aria-live="polite">
-              <div class="event-header">
-                <span id="event-badge" class="event-badge">RENCONTRE</span>
-                <h2 id="event-title"></h2>
+        <!-- Dungeon Progression Strip -->
+        <div class="progress-strip" aria-label="Progression du donjon">
+          <span id="room-counter" class="progress-label">SALLE 1 / 14</span>
+          <div id="room-strip-icons" class="progress-icons"></div>
+        </div>
+
+        <nav class="hud-actions" aria-label="Actions globales">
+          <button class="btn btn-secondary btn-sm js-open-rules" type="button">
+            <span class="material-symbols-outlined icon-sm text-primary" aria-hidden="true">help</span>
+            <span>Règles</span>
+          </button>
+          <button id="new-game" class="btn btn-secondary btn-sm" type="button">Nouvelle partie</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- 12-col Grid: Left 9 cols Scene + Right 3 cols Persistent Adventurer Sidebar -->
+    <main class="run-main container-run">
+      <div class="run-stage">
+
+        <!-- SCENE A: COMBAT & BOSS (MAQUETTE 2) -->
+        <div id="scene-combat" class="scene-stack hidden">
+          <section id="arena-panel" class="arena-stage">
+            <img src="/assets/dungeon_arena_bg.jpg" alt="" class="backdrop-img backdrop-30" aria-hidden="true">
+            <div class="arena-scrim"></div>
+
+            <div class="arena-header">
+              <div class="arena-badges">
+                <span id="combat-turn-pill" class="pill pill-error">COMBAT — Tour 1</span>
+                <span id="enemy-count" class="stat-muted"></span>
               </div>
-              <p id="event-description" class="event-description"></p>
-              <blockquote id="event-narrator" class="event-narrator"></blockquote>
-              <div id="event-outcome" class="event-outcome hidden"></div>
-            </article>
-            <div id="empty-arena" class="empty-arena hidden">
-              <span class="empty-icon" aria-hidden="true">✦</span>
-              <p>La voie est libre.</p>
+              <span class="arena-hint">Cliquez sur un ennemi pour changer de cible</span>
             </div>
-            <div id="message" class="message" role="status"></div>
+
+            <div id="enemies" class="enemy-grid"></div>
+
+            <div class="narrator-banner">
+              <span class="material-symbols-outlined icon-md text-primary shrink-0" aria-hidden="true">forum</span>
+              <p id="combat-message" class="narrator-text" role="status"></p>
+            </div>
           </section>
 
-          <aside class="hero-panel panel">
-            <div class="section-heading">
-              <span class="eyebrow">VOTRE AVENTURIER</span>
-              <span id="hero-name-display" class="hero-name"></span>
+          <section class="hand-panel">
+            <div class="hand-header">
+              <div class="hand-title-group">
+                <h2 id="hand-heading" class="section-title">Votre main — Tour 1</h2>
+                <span id="selection-hint" class="pill pill-primary-soft">Sélectionnez une carte</span>
+              </div>
+              <div class="hand-actions">
+                <button id="play-card" class="btn btn-primary btn-sm" type="button" disabled>
+                  <span class="material-symbols-outlined icon-sm" aria-hidden="true">swords</span>
+                  <span>Jouer la carte</span>
+                </button>
+                <button id="end-turn" class="btn btn-secondary btn-sm" type="button">Terminer le tour</button>
+              </div>
             </div>
-            <div class="health-label"><span>Points de vie</span><strong id="health-value">—</strong></div>
-            <div class="health-track"><div id="health-bar" class="health-bar"></div></div>
-            <div class="hero-stats">
-              <div><span>Énergie</span><strong id="energy-value">—</strong></div>
-              <div><span>Pièces</span><strong id="coin-value">—</strong></div>
-              <div><span>Force</span><strong id="strength-value">—</strong></div>
-              <div><span>Blocage</span><strong id="block-value">—</strong></div>
-            </div>
-            <div class="deck-summary">
-              <span>Pioche <strong id="deck-size">—</strong></span>
-              <span>Défausse <strong id="discard-size">—</strong></span>
-            </div>
-            <div id="status-effects" class="status-effects"></div>
-            <div id="relics-block" class="relics-block hidden">
-              <span class="eyebrow">RELIQUES &amp; BÉNÉDICTIONS</span>
-              <div id="relics" class="relics-list"></div>
-            </div>
-          </aside>
+            <div id="hand" class="hand-grid"></div>
+          </section>
         </div>
 
-        <section id="action-panel" class="action-panel panel hidden">
-          <div class="section-heading">
-            <div>
-              <span class="eyebrow">À VOUS DE JOUER</span>
-              <h2>Votre main <span id="turn-label" class="muted"></span></h2>
+        <!-- SCENE B: ÉVÉNEMENT ALÉATOIRE (MAQUETTE 3) -->
+        <div id="scene-event" class="scene-stack hidden">
+          <section id="event-card" class="event-stage is-encounter">
+            <div class="event-art-col">
+              <img id="event-art-img" src="/assets/event_goblin_merchant.jpg" alt="Illustration de l'événement" class="event-art-img">
+              <div class="event-art-scrim"></div>
+              <div id="event-art-emblem" class="event-art-emblem hidden" aria-hidden="true">
+                <span id="event-art-icon" class="material-symbols-outlined">explore</span>
+              </div>
             </div>
-            <button id="end-turn" class="button button-secondary" type="button">Terminer le tour</button>
-          </div>
-          <p id="selection-hint" class="hint">Sélectionnez une carte, puis choisissez une cible.</p>
-          <div id="hand" class="hand"></div>
-          <button id="play-card" class="button button-primary play-button" type="button" disabled>Jouer la carte</button>
-        </section>
 
-        <section id="choices-panel" class="choices-panel panel hidden">
-          <div class="section-heading">
-            <div>
-              <span class="eyebrow" id="choices-eyebrow">ÉTAPE SUIVANTE</span>
-              <h2 id="choices-title">Choisissez</h2>
+            <div class="event-copy-col">
+              <div class="event-copy-top">
+                <span id="event-badge" class="pill pill-primary">
+                  <span id="event-badge-icon" class="material-symbols-outlined icon-xs" aria-hidden="true">storefront</span>
+                  <span id="event-badge-text">RENCONTRE</span>
+                </span>
+                <h2 id="event-title" class="event-title"></h2>
+                <p id="event-description" class="event-description"></p>
+              </div>
+
+              <div class="narrator-inline">
+                <span class="material-symbols-outlined icon-md text-primary shrink-0" aria-hidden="true">forum</span>
+                <p id="event-narrator" class="narrator-text"></p>
+              </div>
+
+              <div id="event-outcome-box" class="event-outcome-box hidden">
+                <div class="event-outcome-copy">
+                  <span class="eyebrow text-emerald">RÉSULTAT DE L’ÉVÉNEMENT</span>
+                  <p id="event-outcome-text"></p>
+                </div>
+                <button id="event-continue-btn" class="btn btn-primary btn-sm shrink-0" type="button">
+                  <span>Continuer vers la salle suivante</span>
+                  <span class="material-symbols-outlined icon-sm" aria-hidden="true">arrow_forward</span>
+                </button>
+              </div>
             </div>
-          </div>
-          <div id="choices" class="choices"></div>
-        </section>
+          </section>
 
-        <section class="journal-panel panel">
-          <div class="section-heading">
-            <span class="eyebrow">JOURNAL DE L’EXPÉDITION</span>
+          <section id="event-choices-panel" class="panel-card">
+            <div class="panel-head">
+              <h3 id="event-choices-title" class="section-title">Faites votre choix</h3>
+              <span id="event-choices-count" class="stat-muted"></span>
+            </div>
+            <div id="event-choices" class="event-choices-grid"></div>
+          </section>
+        </div>
+
+        <!-- SCENE C: FEU DE CAMP (MAQUETTE 4) -->
+        <div id="scene-rest" class="scene-stack hidden">
+          <section class="campfire-stage">
+            <img src="/assets/campfire_scene.jpg" alt="" class="backdrop-img backdrop-40" aria-hidden="true">
+            <div class="campfire-scrim"></div>
+
+            <div class="campfire-top">
+              <div class="campfire-title-row">
+                <h2 class="display-title-sm text-primary">Feu de camp</h2>
+                <span id="rest-actions-counter" class="pill pill-primary-outline">Actions : 0 / 2</span>
+              </div>
+              <button id="rest-leave-btn" class="btn btn-primary btn-sm" type="button">
+                <span>Quitter le feu de camp</span>
+                <span class="material-symbols-outlined icon-sm" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
+
+            <p id="rest-narrator" class="campfire-quote">
+              « Profite des braises tant qu’il en reste. Ici, même les ombres acceptent tes pièces… à un prix raisonnable. »
+            </p>
+
+            <div id="rest-services" class="services-grid"></div>
+          </section>
+
+          <section class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="section-title">Cartes disponibles</h3>
+                <p class="panel-sub">Achetez une carte pour votre deck (30 pièces · compte pour 1 action).</p>
+              </div>
+              <span id="rest-gold-pill" class="pill pill-primary-soft">0 pièces disponibles</span>
+            </div>
+            <div id="rest-cards" class="showcase-cards-grid"></div>
+          </section>
+        </div>
+
+        <!-- SCENE D: RÉCOMPENSE DE COMBAT (MAQUETTE 4bis) -->
+        <div id="scene-reward" class="scene-stack hidden">
+          <section class="reward-banner">
+            <div class="reward-banner-top">
+              <div class="campfire-title-row">
+                <span class="pill pill-emerald">
+                  <span class="material-symbols-outlined icon-xs" aria-hidden="true">emoji_events</span>
+                  <span>COMBAT REMPORTÉ</span>
+                </span>
+                <span id="reward-coins-pill" class="pill pill-primary-soft">+0 pièces</span>
+              </div>
+              <h2 class="display-title-sm text-on-surface">Choisissez votre récompense</h2>
+            </div>
+            <div class="narrator-inline">
+              <span class="material-symbols-outlined icon-md text-primary shrink-0" aria-hidden="true">forum</span>
+              <p id="reward-narrator" class="narrator-text"></p>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3 class="section-title">Ajouter une carte au deck</h3>
+                <p class="panel-sub">Sélectionnez une carte parmi ces trois propositions pour poursuivre votre descente.</p>
+              </div>
+            </div>
+            <div id="reward-cards" class="showcase-cards-grid"></div>
+          </section>
+        </div>
+
+        <!-- COMPACT EXPEDITION LOG -->
+        <section class="journal-card">
+          <div class="panel-head">
+            <h3 class="journal-title">Journal de l’expédition</h3>
+            <span id="journal-count" class="stat-muted">Dernières actions</span>
           </div>
-          <ol id="journal" class="journal"></ol>
+          <ol id="journal" class="journal-grid"></ol>
         </section>
-      </section>
+      </div>
+
+      <!-- PERSISTENT RIGHT SIDEBAR: AVENTURIER -->
+      <aside class="hero-sidebar" aria-label="État de l'aventurier">
+        <header class="hero-sidebar-head">
+          <div class="hero-identity">
+            <h2 id="hero-name-display" class="section-title">Aventurier</h2>
+            <p id="hero-difficulty-display" class="hero-sub">Explorateur</p>
+          </div>
+          <div class="hero-portrait">
+            <img src="/assets/hero_aventurier.jpg" alt="Portrait de l'aventurier">
+          </div>
+        </header>
+
+        <div class="hp-block">
+          <div class="hp-row">
+            <span class="eyebrow">POINTS DE VIE</span>
+            <strong id="health-value" class="stat-value text-tertiary">—</strong>
+          </div>
+          <div class="bar-track bar-track-lg">
+            <div id="health-bar" class="bar-fill bar-fill-hp"></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Énergie</span>
+            <strong id="energy-value" class="stat-value text-primary">—</strong>
+          </div>
+          <div id="stat-coins-box" class="stat-box">
+            <span class="stat-label">Pièces</span>
+            <strong id="coin-value" class="stat-value text-primary">—</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Force</span>
+            <strong id="strength-value" class="stat-value text-emerald">—</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Blocage</span>
+            <strong id="block-value" class="stat-value text-secondary">—</strong>
+          </div>
+        </div>
+
+        <!-- Clickable Deck Counters -->
+        <div class="piles-grid">
+          <button type="button" class="pile-btn js-open-deck" data-pile="deck" title="Voir la pioche">
+            <strong id="deck-size" class="stat-value">0</strong>
+            <span>Pioche</span>
+          </button>
+          <button type="button" class="pile-btn js-open-deck" data-pile="discard" title="Voir la défausse">
+            <strong id="discard-size" class="stat-value">0</strong>
+            <span>Défausse</span>
+          </button>
+          <button type="button" class="pile-btn js-open-deck" data-pile="exile" title="Voir l'exil">
+            <strong id="exile-size" class="stat-value text-curse">0</strong>
+            <span>Exil</span>
+          </button>
+        </div>
+
+        <div class="sidebar-section">
+          <span class="eyebrow">STATUTS &amp; EFFETS</span>
+          <div id="status-effects" class="tags-wrap"></div>
+        </div>
+
+        <div class="sidebar-section sidebar-divider">
+          <span id="relics-heading" class="eyebrow">RELIQUES (0)</span>
+          <ul id="relics" class="relics-list"></ul>
+        </div>
+      </aside>
     </main>
-    <footer><span>LES PROFONDEURS</span><span>Une aventure à chaque partie</span></footer>
   </div>
+
+  <!-- ==================== VIEW 5: FIN DE PARTIE — VICTOIRE / DÉFAITE (MAQUETTE 5) ==================== -->
+  <div id="view-endgame" class="screen screen-atmospheric hidden">
+    <img src="/assets/dungeon_arena_bg.jpg" alt="" class="backdrop-img backdrop-20" aria-hidden="true">
+    <div class="backdrop-scrim"></div>
+
+    <header class="topbar topbar-welcome">
+      <div class="topbar-inner container-endgame">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">
+            <span class="material-symbols-outlined icon-md">explore</span>
+          </span>
+          <span class="brand-title">LES PROFONDEURS</span>
+        </div>
+        <button class="btn btn-secondary btn-sm js-open-rules" type="button">
+          <span class="material-symbols-outlined icon-sm text-primary" aria-hidden="true">help</span>
+          <span>Règles</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="endgame-main container-endgame">
+      <section id="endgame-banner" class="endgame-banner is-victory">
+        <span id="endgame-badge" class="pill pill-emerald">
+          <span id="endgame-badge-icon" class="material-symbols-outlined icon-xs" aria-hidden="true">emoji_events</span>
+          <span id="endgame-badge-text">EXPÉDITION ACCOMPLIE</span>
+        </span>
+        <h1 id="endgame-title" class="display-title text-primary">DONJON VAINCU</h1>
+        <div class="endgame-quote-box">
+          <span class="material-symbols-outlined icon-lg text-primary shrink-0" aria-hidden="true">forum</span>
+          <p id="endgame-quote" class="narrator-text"></p>
+        </div>
+      </section>
+
+      <section class="endgame-summary">
+        <div class="endgame-metrics-col">
+          <div class="endgame-hero-row">
+            <div>
+              <h2 id="endgame-hero-name" class="section-title">Aventurier</h2>
+              <p id="endgame-difficulty" class="hero-sub">Difficulté : Explorateur</p>
+            </div>
+            <span id="endgame-progress" class="pill pill-primary-soft">Salle 14 / 14</span>
+          </div>
+
+          <div class="endgame-stats-row">
+            <div class="metric-card">
+              <span class="stat-label">PV finaux</span>
+              <strong id="endgame-hp" class="metric-value text-tertiary">—</strong>
+            </div>
+            <div class="metric-card">
+              <span class="stat-label">Pièces</span>
+              <strong id="endgame-coins" class="metric-value text-primary">—</strong>
+            </div>
+            <div class="metric-card">
+              <span class="stat-label">Deck final</span>
+              <strong id="endgame-deck" class="metric-value text-secondary">—</strong>
+            </div>
+          </div>
+
+          <div class="sidebar-section">
+            <span id="endgame-relics-title" class="eyebrow">RELIQUES OBTENUES (0)</span>
+            <div id="endgame-relics" class="tags-wrap"></div>
+          </div>
+        </div>
+
+        <div class="endgame-journal-col">
+          <h3 class="journal-title endgame-journal-head">Faits marquants</h3>
+          <ol id="endgame-journal" class="endgame-journal-list"></ol>
+        </div>
+      </section>
+
+      <div class="cta-row">
+        <button id="endgame-replay" class="btn btn-primary btn-lg" type="button">
+          <span class="material-symbols-outlined icon-md" aria-hidden="true">replay</span>
+          <span id="endgame-replay-label">Nouvelle aventure</span>
+        </button>
+        <a id="portfolio-link-endgame" class="btn btn-secondary btn-lg" href="https://github.com/Sait-Yves" target="_blank" rel="noopener noreferrer">
+          <span class="material-symbols-outlined icon-md" aria-hidden="true">arrow_back</span>
+          <span>Retour au portfolio</span>
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: INSPECTEUR DE DECK ==================== -->
+  <div id="modal-deck" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-deck-title">
+    <div class="modal-card modal-wide">
+      <header class="modal-head">
+        <div>
+          <h2 id="modal-deck-title" class="section-title">Inspecteur du deck</h2>
+          <p class="panel-sub">Consultez les cartes de votre pioche, défausse et pile d’exil.</p>
+        </div>
+        <button type="button" class="btn-icon js-close-modal" aria-label="Fermer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="tab-btn is-active" data-pile-tab="deck">Pioche (<span id="tab-deck-count">0</span>)</button>
+        <button type="button" class="tab-btn" data-pile-tab="discard">Défausse (<span id="tab-discard-count">0</span>)</button>
+        <button type="button" class="tab-btn" data-pile-tab="exile">Exil (<span id="tab-exile-count">0</span>)</button>
+      </div>
+      <div id="modal-deck-list" class="deck-modal-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RÈGLES & STATUTS ==================== -->
+  <div id="modal-rules" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-rules-title">
+    <div class="modal-card">
+      <header class="modal-head">
+        <div>
+          <h2 id="modal-rules-title" class="section-title">Règles &amp; Statuts</h2>
+          <p class="panel-sub">L’essentiel pour survivre dans Les profondeurs.</p>
+        </div>
+        <button type="button" class="btn-icon js-close-modal" aria-label="Fermer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+      <div class="rules-body">
+        <div class="rules-block">
+          <h3>Déroulement d’un tour</h3>
+          <p>Vous disposez de <strong>3 points d’énergie</strong> (sauf bonus/malus) et piochez <strong>5 cartes</strong> par tour. Sélectionnez une carte, cliquez sur l’ennemi ciblé puis jouez la carte. Cliquez sur <strong>Terminer le tour</strong> pour laisser agir les ennemis.</p>
+        </div>
+        <div class="rules-grid">
+          <div class="rule-item"><strong class="text-secondary">Blocage</strong><span>Absorbe les dégâts reçus avant vos PV jusqu’au début de votre prochain tour.</span></div>
+          <div class="rule-item"><strong class="text-emerald">Force</strong><span>Ajoute des dégâts bonus à chaque attaque infligée.</span></div>
+          <div class="rule-item"><strong class="text-tertiary">Faiblesse / Vulnérable</strong><span>Faiblesse réduit vos dégâts de 25 % ; Vulnérable augmente les dégâts subis de 50 %.</span></div>
+          <div class="rule-item"><strong class="text-curse">Malédictions &amp; Reliques</strong><span>Les événements peuvent offrir des reliques permanentes ou ajouter des malédictions (Honte, Lourdeur, Amnésie, Hallucination).</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OVERLAY: RÉVEIL SERVEUR (RENDER FREE) ==================== -->
+  <div id="wakeup-overlay" class="wakeup-overlay hidden" role="status" aria-live="polite">
+    <div class="wakeup-card">
+      <span class="wakeup-spinner" aria-hidden="true"></span>
+      <h2 class="section-title text-primary">Le donjon se réveille…</h2>
+      <p class="narrator-text">« Patiente quelques secondes, le gardien rallume les torches et cherche ses clés (hébergement gratuit Render). »</p>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="alert" aria-live="assertive"></div>
 </body>
 </html>
